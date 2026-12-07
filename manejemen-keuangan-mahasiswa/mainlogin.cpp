@@ -5,7 +5,7 @@
 #include "data.h"
 
 using namespace std;
-
+//Hakim has joined XD
 // ================================================================
 //  DATA PENGGUNA SEMENTARA DI MEMORI
 // ================================================================
