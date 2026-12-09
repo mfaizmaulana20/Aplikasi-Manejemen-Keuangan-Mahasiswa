@@ -5,10 +5,11 @@
 #include <limits>
 #include <exception>
 #include "data.h"
+#include "atur_uang_saku.h"
+#include "alokasi_dana.h"
 
 using namespace std;
-//Hakim has joined XD
-//agung has joinedxd
+
 
 // ================================================================
 // DATA SLL PENGGUNA
@@ -352,6 +353,8 @@ int dashboard(int idPenggunaAktif)
         bantuPengguna = bantuPengguna->next;
     }
 
+    long long saldoUtama = muatSaldoUtama(idPenggunaAktif);
+
     while (true)
     {
         cout << "\n========================================\n";
@@ -380,11 +383,11 @@ int dashboard(int idPenggunaAktif)
         switch (pilihanMenuDashboard)
         {
             case 1:
-                cout << "\nFitur Atur Uang Saku belum diimplementasikan.\n";
+                menuAturUangSaku(idPenggunaAktif, saldoUtama);
                 break;
 
             case 2:
-                cout << "\nFitur Alokasi Dana belum diimplementasikan.\n";
+                menuAlokasiDana(idPenggunaAktif, saldoUtama);
                 break;
 
             case 3:
