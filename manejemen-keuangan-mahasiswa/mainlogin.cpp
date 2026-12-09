@@ -7,6 +7,8 @@
 #include "data.h"
 
 using namespace std;
+//Hakim has joined XD
+//agung has joinedxd
 
 // ================================================================
 // DATA SLL PENGGUNA
