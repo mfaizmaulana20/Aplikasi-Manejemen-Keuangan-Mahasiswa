@@ -7,6 +7,7 @@
 #include "data.h"
 #include "atur_uang_saku.h"
 #include "alokasi_dana.h"
+#include "target_tabungan.h"
 
 using namespace std;
 
@@ -391,7 +392,7 @@ int dashboard(int idPenggunaAktif)
                 break;
 
             case 3:
-                cout << "\nFitur Target Tabungan belum diimplementasikan.\n";
+                menuTargetTabungan(idPenggunaAktif, saldoUtama);
                 break;
 
             case 4:

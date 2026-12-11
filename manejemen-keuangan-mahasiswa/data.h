@@ -99,7 +99,7 @@ struct TargetTabungan {
     int idPengguna;
     std::string namaTarget;
     long long nominalTarget;
-    long long danaTerkumpul;
+    long long nominalTerkumpul;
     std::string tanggalTarget;
 };
 
@@ -113,14 +113,14 @@ struct SetoranTabungan {
 };
 
 // Stack untuk menyimpan riwayat setoran
-struct NodeStackTabungan {
-    SetoranTabungan data;
-    NodeStackTabungan* next;
+struct NodeStackTarget {
+    TargetTabungan data;
+    NodeStackTarget* next;
 };
 
 struct StackTargetTabungan {
-    NodeStackTabungan* topTabungan;
-    int jumlahSetoran;
+    NodeStackTarget* top;
+    int jumlah;
 };
 
 
