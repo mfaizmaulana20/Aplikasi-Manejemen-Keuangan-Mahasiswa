@@ -10,86 +10,88 @@
 #include <new>
 #include <exception>
 
+using namespace std;
+
 namespace
 {
     // Setiap pengguna menyimpan target tabungannya di file berbeda.
-    std::string namaFileTargetTabungan(int idPengguna)
+    string namaFileTargetTabungan(int idPengguna)
     {
-        return "target_tabungan_" + std::to_string(idPengguna) + ".txt";
+        return "target_tabungan_" + to_string(idPengguna) + ".txt";
     }
 
     bool bacaPilihanMenuTarget(int& pilihan)
     {
         while (true)
         {
-            std::cout << "Pilih menu: ";
+            cout << "Pilih menu: ";
 
-            if (std::cin >> pilihan)
+            if (cin >> pilihan)
             {
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
                 return true;
             }
 
-            if (std::cin.eof())
+            if (cin.eof())
             {
                 return false;
             }
 
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            std::cout << "Input harus berupa angka. Silakan coba lagi.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Input harus berupa angka. Silakan coba lagi.\n";
         }
     }
 
-    bool bacaAngkaTarget(int& nilai, const std::string& pesan)
+    bool bacaAngkaTarget(int& nilai, const string& pesan)
     {
         while (true)
         {
-            std::cout << pesan;
+            cout << pesan;
 
-            if (std::cin >> nilai)
+            if (cin >> nilai)
             {
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
                 return true;
             }
 
-            if (std::cin.eof())
+            if (cin.eof())
             {
                 return false;
             }
 
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            std::cout << "Input harus berupa angka. Silakan coba lagi.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Input harus berupa angka. Silakan coba lagi.\n";
         }
     }
 
-    bool bacaNominalTarget(long long& nominal, const std::string& pesan)
+    bool bacaNominalTarget(long long& nominal, const string& pesan)
     {
         while (true)
         {
-            std::cout << pesan;
+            cout << pesan;
 
-            if (std::cin >> nominal)
+            if (cin >> nominal)
             {
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
                 return true;
             }
 
-            if (std::cin.eof())
+            if (cin.eof())
             {
                 return false;
             }
 
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            std::cout << "Nominal harus berupa angka. Silakan coba lagi.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Nominal harus berupa angka. Silakan coba lagi.\n";
         }
     }
 
-    bool teksTargetValid(const std::string& teks)
+    bool teksTargetValid(const string& teks)
     {
-        return !teks.empty() && teks.find('|') == std::string::npos;
+        return !teks.empty() && teks.find('|') == string::npos;
     }
 
     int buatIdTargetBerikutnya(const StackTargetTabungan& stackTarget)
@@ -126,7 +128,7 @@ namespace
     }
 
     // Menulis dari node terbawah ke TOP agar urutan Stack pulih saat dibaca.
-    void tulisTargetDariBawah(std::ofstream& fileTarget, const NodeStackTarget* nodeTarget)
+    void tulisTargetDariBawah(ofstream& fileTarget, const NodeStackTarget* nodeTarget)
     {
         if (nodeTarget == nullptr)
         {
@@ -147,7 +149,7 @@ namespace
     bool simpanDataTargetTabungan(int idPengguna,
                                   const StackTargetTabungan& stackTarget)
     {
-        std::ofstream fileTarget(namaFileTargetTabungan(idPengguna), std::ios::trunc);
+        ofstream fileTarget(namaFileTargetTabungan(idPengguna), ios::trunc);
 
         if (!fileTarget.is_open())
         {
@@ -162,35 +164,35 @@ namespace
 
     void muatDataTargetTabungan(int idPengguna, StackTargetTabungan& stackTarget)
     {
-        std::ifstream fileTarget(namaFileTargetTabungan(idPengguna));
+        ifstream fileTarget(namaFileTargetTabungan(idPengguna));
 
         if (!fileTarget.is_open())
         {
             return;
         }
 
-        std::string barisTarget;
-        while (std::getline(fileTarget, barisTarget))
+        string barisTarget;
+        while (getline(fileTarget, barisTarget))
         {
             if (barisTarget.empty())
             {
                 continue;
             }
 
-            std::stringstream dataBaris(barisTarget);
-            std::string idTargetText;
-            std::string idPenggunaText;
-            std::string namaTarget;
-            std::string nominalTargetText;
-            std::string nominalTerkumpulText;
-            std::string tanggalTarget;
+            stringstream dataBaris(barisTarget);
+            string idTargetText;
+            string idPenggunaText;
+            string namaTarget;
+            string nominalTargetText;
+            string nominalTerkumpulText;
+            string tanggalTarget;
 
-            if (!(std::getline(dataBaris, idTargetText, '|') &&
-                  std::getline(dataBaris, idPenggunaText, '|') &&
-                  std::getline(dataBaris, namaTarget, '|') &&
-                  std::getline(dataBaris, nominalTargetText, '|') &&
-                  std::getline(dataBaris, nominalTerkumpulText, '|') &&
-                  std::getline(dataBaris, tanggalTarget)))
+            if (!(getline(dataBaris, idTargetText, '|') &&
+                  getline(dataBaris, idPenggunaText, '|') &&
+                  getline(dataBaris, namaTarget, '|') &&
+                  getline(dataBaris, nominalTargetText, '|') &&
+                  getline(dataBaris, nominalTerkumpulText, '|') &&
+                  getline(dataBaris, tanggalTarget)))
             {
                 continue;
             }
@@ -198,11 +200,11 @@ namespace
             try
             {
                 TargetTabungan dataTarget{};
-                dataTarget.idTarget = std::stoi(idTargetText);
-                dataTarget.idPengguna = std::stoi(idPenggunaText);
+                dataTarget.idTarget = stoi(idTargetText);
+                dataTarget.idPengguna = stoi(idPenggunaText);
                 dataTarget.namaTarget = namaTarget;
-                dataTarget.nominalTarget = std::stoll(nominalTargetText);
-                dataTarget.nominalTerkumpul = std::stoll(nominalTerkumpulText);
+                dataTarget.nominalTarget = stoll(nominalTargetText);
+                dataTarget.nominalTerkumpul = stoll(nominalTerkumpulText);
                 dataTarget.tanggalTarget = tanggalTarget;
 
                 if (dataTarget.idTarget > 0 &&
@@ -216,9 +218,9 @@ namespace
                     pushTargetTabungan(stackTarget, dataTarget);
                 }
             }
-            catch (const std::exception&)
+            catch (const exception&)
             {
-                std::cout << "Peringatan: satu data target tidak valid dan dilewati.\n";
+                cout << "Peringatan: satu data target tidak valid dan dilewati.\n";
             }
         }
 
@@ -239,7 +241,7 @@ bool stackTargetTabunganKosong(const StackTargetTabungan& stackTarget)
 
 bool pushTargetTabungan(StackTargetTabungan& stackTarget, const TargetTabungan& dataTarget)
 {
-    NodeStackTarget* nodeTargetBaru = new (std::nothrow) NodeStackTarget;
+    NodeStackTarget* nodeTargetBaru = new (nothrow) NodeStackTarget;
 
     if (nodeTargetBaru == nullptr)
     {
@@ -283,36 +285,36 @@ void tampilkanTargetTabungan(const StackTargetTabungan& stackTarget)
 {
     if (stackTargetTabunganKosong(stackTarget))
     {
-        std::cout << "Belum ada target tabungan.\n";
+        cout << "Belum ada target tabungan.\n";
         return;
     }
 
-    std::cout << "\nDAFTAR TARGET TABUNGAN (TERBARU DI ATAS)\n";
-    std::cout << std::string(55, '-') << '\n';
+    cout << "\nDAFTAR TARGET TABUNGAN (TERBARU DI ATAS)\n";
+    cout << string(55, '-') << '\n';
 
     NodeStackTarget* bantuTarget = stackTarget.top;
     while (bantuTarget != nullptr)
     {
         const TargetTabungan& dataTarget = bantuTarget->data;
 
-        std::cout << "ID target        : " << dataTarget.idTarget << '\n';
-        std::cout << "Nama target      : " << dataTarget.namaTarget << '\n';
-        std::cout << "Nominal target   : Rp" << dataTarget.nominalTarget << '\n';
-        std::cout << "Dana terkumpul   : Rp" << dataTarget.nominalTerkumpul << '\n';
-        std::cout << "Tanggal target   : " << dataTarget.tanggalTarget << '\n';
-        std::cout << "Progress         : " << std::fixed << std::setprecision(2)
+        cout << "ID target        : " << dataTarget.idTarget << '\n';
+        cout << "Nama target      : " << dataTarget.namaTarget << '\n';
+        cout << "Nominal target   : Rp" << dataTarget.nominalTarget << '\n';
+        cout << "Dana terkumpul   : Rp" << dataTarget.nominalTerkumpul << '\n';
+        cout << "Tanggal target   : " << dataTarget.tanggalTarget << '\n';
+        cout << "Progress         : " << fixed << setprecision(2)
                   << hitungPersentaseTargetTabungan(dataTarget) << "%\n";
 
         if (dataTarget.nominalTerkumpul >= dataTarget.nominalTarget)
         {
-            std::cout << "Status           : TARGET TERCAPAI\n";
+            cout << "Status           : TARGET TERCAPAI\n";
         }
         else
         {
-            std::cout << "Status           : Dalam proses\n";
+            cout << "Status           : Dalam proses\n";
         }
 
-        std::cout << std::string(55, '-') << '\n';
+        cout << string(55, '-') << '\n';
         bantuTarget = bantuTarget->next;
     }
 }
@@ -330,13 +332,13 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
 {
     if (idPenggunaAktif <= 0)
     {
-        std::cout << "ID pengguna tidak valid.\n";
+        cout << "ID pengguna tidak valid.\n";
         return;
     }
 
     if (saldoUtama < 0)
     {
-        std::cout << "Saldo utama tidak valid.\n";
+        cout << "Saldo utama tidak valid.\n";
         return;
     }
 
@@ -349,16 +351,16 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
 
     while (menuBerjalan)
     {
-        std::cout << "\n========================================\n";
-        std::cout << "             TARGET TABUNGAN\n";
-        std::cout << "========================================\n";
-        std::cout << "Saldo utama: Rp" << saldoUtama << '\n';
-        std::cout << "Jumlah target: " << stackTarget.jumlah << '\n';
-        std::cout << "1. Tambah target tabungan\n";
-        std::cout << "2. Lihat target tabungan\n";
-        std::cout << "3. Setor uang ke target\n";
-        std::cout << "4. Hapus target terbaru (POP)\n";
-        std::cout << "5. Kembali ke dashboard\n";
+        cout << "\n========================================\n";
+        cout << "             TARGET TABUNGAN\n";
+        cout << "========================================\n";
+        cout << "Saldo utama: Rp" << saldoUtama << '\n';
+        cout << "Jumlah target: " << stackTarget.jumlah << '\n';
+        cout << "1. Tambah target tabungan\n";
+        cout << "2. Lihat target tabungan\n";
+        cout << "3. Setor uang ke target\n";
+        cout << "4. Hapus target terbaru (POP)\n";
+        cout << "5. Kembali ke dashboard\n";
 
         if (!bacaPilihanMenuTarget(pilihanMenu))
         {
@@ -374,12 +376,12 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
                 dataTarget.idPengguna = idPenggunaAktif;
                 dataTarget.nominalTerkumpul = 0;
 
-                std::cout << "Nama target tabungan: ";
-                std::getline(std::cin, dataTarget.namaTarget);
+                cout << "Nama target tabungan: ";
+                getline(cin, dataTarget.namaTarget);
 
                 if (!teksTargetValid(dataTarget.namaTarget))
                 {
-                    std::cout << "Nama target wajib diisi dan tidak boleh mengandung karakter |.\n";
+                    cout << "Nama target wajib diisi dan tidak boleh mengandung karakter |.\n";
                     break;
                 }
 
@@ -391,22 +393,22 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
 
                 if (dataTarget.nominalTarget <= 0)
                 {
-                    std::cout << "Nominal target harus lebih dari 0.\n";
+                    cout << "Nominal target harus lebih dari 0.\n";
                     break;
                 }
 
-                std::cout << "Tanggal target (DD-MM-YYYY): ";
-                std::getline(std::cin, dataTarget.tanggalTarget);
+                cout << "Tanggal target (DD-MM-YYYY): ";
+                getline(cin, dataTarget.tanggalTarget);
 
                 if (!teksTargetValid(dataTarget.tanggalTarget))
                 {
-                    std::cout << "Tanggal target wajib diisi dan tidak boleh mengandung karakter |.\n";
+                    cout << "Tanggal target wajib diisi dan tidak boleh mengandung karakter |.\n";
                     break;
                 }
 
                 if (!pushTargetTabungan(stackTarget, dataTarget))
                 {
-                    std::cout << "Memori tidak cukup untuk menambahkan target.\n";
+                    cout << "Memori tidak cukup untuk menambahkan target.\n";
                     break;
                 }
 
@@ -414,12 +416,12 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
                 {
                     TargetTabungan dataRollback{};
                     popTargetTabungan(stackTarget, dataRollback);
-                    std::cout << "Gagal menyimpan target. Penambahan dibatalkan.\n";
+                    cout << "Gagal menyimpan target. Penambahan dibatalkan.\n";
                     break;
                 }
 
-                std::cout << "Target tabungan berhasil ditambahkan.\n";
-                std::cout << "ID target: " << dataTarget.idTarget << '\n';
+                cout << "Target tabungan berhasil ditambahkan.\n";
+                cout << "ID target: " << dataTarget.idTarget << '\n';
                 break;
             }
 
@@ -431,7 +433,7 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
             {
                 if (stackTargetTabunganKosong(stackTarget))
                 {
-                    std::cout << "Belum ada target tabungan. Tambahkan target terlebih dahulu.\n";
+                    cout << "Belum ada target tabungan. Tambahkan target terlebih dahulu.\n";
                     break;
                 }
 
@@ -445,13 +447,13 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
                 NodeStackTarget* targetDituju = cariTargetTabungan(stackTarget, idTarget);
                 if (targetDituju == nullptr)
                 {
-                    std::cout << "Target dengan ID tersebut tidak ditemukan.\n";
+                    cout << "Target dengan ID tersebut tidak ditemukan.\n";
                     break;
                 }
 
                 if (targetDituju->data.nominalTerkumpul >= targetDituju->data.nominalTarget)
                 {
-                    std::cout << "Target tersebut sudah tercapai.\n";
+                    cout << "Target tersebut sudah tercapai.\n";
                     break;
                 }
 
@@ -464,13 +466,13 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
 
                 if (nominalSetoran <= 0)
                 {
-                    std::cout << "Nominal setoran harus lebih dari 0.\n";
+                    cout << "Nominal setoran harus lebih dari 0.\n";
                     break;
                 }
 
                 if (nominalSetoran > saldoUtama)
                 {
-                    std::cout << "Saldo utama tidak mencukupi.\n";
+                    cout << "Saldo utama tidak mencukupi.\n";
                     break;
                 }
 
@@ -478,17 +480,17 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
                     targetDituju->data.nominalTarget - targetDituju->data.nominalTerkumpul;
                 if (nominalSetoran > sisaTarget)
                 {
-                    std::cout << "Setoran melebihi sisa target. Sisa target: Rp"
+                    cout << "Setoran melebihi sisa target. Sisa target: Rp"
                               << sisaTarget << '\n';
                     break;
                 }
 
-                std::string tanggalSetoran;
-                std::cout << "Tanggal setoran (DD-MM-YYYY): ";
-                std::getline(std::cin, tanggalSetoran);
+                string tanggalSetoran;
+                cout << "Tanggal setoran (DD-MM-YYYY): ";
+                getline(cin, tanggalSetoran);
                 if (!teksTargetValid(tanggalSetoran))
                 {
-                    std::cout << "Tanggal setoran wajib diisi dan tidak boleh mengandung karakter |.\n";
+                    cout << "Tanggal setoran wajib diisi dan tidak boleh mengandung karakter |.\n";
                     break;
                 }
 
@@ -507,11 +509,11 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
                     targetDituju->data.nominalTerkumpul = danaTerkumpulSebelumnya;
                     simpanSaldoUtama(idPenggunaAktif, saldoUtama);
                     simpanDataTargetTabungan(idPenggunaAktif, stackTarget);
-                    std::cout << "Gagal menyimpan setoran. Perubahan dibatalkan.\n";
+                    cout << "Gagal menyimpan setoran. Perubahan dibatalkan.\n";
                     break;
                 }
 
-                const std::string keterangan = "Setoran target tabungan: " + targetDituju->data.namaTarget;
+                const string keterangan = "Setoran target tabungan: " + targetDituju->data.namaTarget;
                 if (!catatRiwayatKeuangan(idPenggunaAktif,
                                           JenisTransaksi::TABUNGAN,
                                           nominalSetoran,
@@ -522,13 +524,13 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
                     targetDituju->data.nominalTerkumpul = danaTerkumpulSebelumnya;
                     simpanSaldoUtama(idPenggunaAktif, saldoUtama);
                     simpanDataTargetTabungan(idPenggunaAktif, stackTarget);
-                    std::cout << "Gagal menyimpan riwayat setoran. Perubahan dibatalkan.\n";
+                    cout << "Gagal menyimpan riwayat setoran. Perubahan dibatalkan.\n";
                     break;
                 }
 
-                std::cout << "Setoran berhasil dicatat.\n";
-                std::cout << "Saldo utama sekarang: Rp" << saldoUtama << '\n';
-                std::cout << "Dana terkumpul: Rp" << targetDituju->data.nominalTerkumpul << '\n';
+                cout << "Setoran berhasil dicatat.\n";
+                cout << "Saldo utama sekarang: Rp" << saldoUtama << '\n';
+                cout << "Dana terkumpul: Rp" << targetDituju->data.nominalTerkumpul << '\n';
                 break;
             }
 
@@ -536,14 +538,14 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
             {
                 if (stackTargetTabunganKosong(stackTarget))
                 {
-                    std::cout << "Stack target tabungan masih kosong.\n";
+                    cout << "Stack target tabungan masih kosong.\n";
                     break;
                 }
 
                 // Jangan menghapus target yang sudah berisi uang agar dana tidak hilang.
                 if (stackTarget.top->data.nominalTerkumpul > 0)
                 {
-                    std::cout << "Target terbaru sudah memiliki dana. Setoran tidak dihapus agar uang tidak hilang.\n";
+                    cout << "Target terbaru sudah memiliki dana. Setoran tidak dihapus agar uang tidak hilang.\n";
                     break;
                 }
 
@@ -554,12 +556,12 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
                 {
                     pushTargetTabungan(stackTarget, targetDihapus);
                     simpanDataTargetTabungan(idPenggunaAktif, stackTarget);
-                    std::cout << "Gagal menyimpan perubahan. Target dikembalikan.\n";
+                    cout << "Gagal menyimpan perubahan. Target dikembalikan.\n";
                     break;
                 }
 
-                std::cout << "Target terbaru berhasil dihapus (POP).\n";
-                std::cout << "Target dihapus: " << targetDihapus.namaTarget << '\n';
+                cout << "Target terbaru berhasil dihapus (POP).\n";
+                cout << "Target dihapus: " << targetDihapus.namaTarget << '\n';
                 break;
             }
 
@@ -568,7 +570,7 @@ void menuTargetTabungan(int idPenggunaAktif, long long& saldoUtama)
                 break;
 
             default:
-                std::cout << "Pilihan tidak tersedia. Masukkan angka 1 sampai 5.\n";
+                cout << "Pilihan tidak tersedia. Masukkan angka 1 sampai 5.\n";
                 break;
         }
     }

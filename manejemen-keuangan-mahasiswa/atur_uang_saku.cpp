@@ -6,14 +6,16 @@
 #include <limits>
 #include <string>
 
+using namespace std;
+
 namespace
 {
-    const std::string FILE_RIWAYAT_KEUANGAN = "riwayat_keuangan.txt";
+    const string FILE_RIWAYAT_KEUANGAN = "riwayat_keuangan.txt";
 
     // Setiap pengguna memiliki file saldo sendiri.
-    std::string namaFileSaldo(int idPengguna)
+    string namaFileSaldo(int idPengguna)
     {
-        return "saldo_utama_" + std::to_string(idPengguna) + ".txt";
+        return "saldo_utama_" + to_string(idPengguna) + ".txt";
     }
 
     // Membaca angka menu dan meminta ulang jika input bukan angka.
@@ -21,22 +23,22 @@ namespace
     {
         while (true)
         {
-            std::cout << "Pilih menu: ";
+            cout << "Pilih menu: ";
 
-            if (std::cin >> pilihan)
+            if (cin >> pilihan)
             {
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
                 return true;
             }
 
-            if (std::cin.eof())
+            if (cin.eof())
             {
                 return false;
             }
 
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            std::cout << "Input harus berupa angka. Silakan coba lagi.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Input harus berupa angka. Silakan coba lagi.\n";
         }
     }
 
@@ -45,48 +47,48 @@ namespace
     {
         while (true)
         {
-            std::cout << "Nominal uang saku (Rp): ";
+            cout << "Nominal uang saku (Rp): ";
 
-            if (std::cin >> nominal)
+            if (cin >> nominal)
             {
-                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
                 return true;
             }
 
-            if (std::cin.eof())
+            if (cin.eof())
             {
                 return false;
             }
 
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            std::cout << "Nominal harus berupa angka. Silakan coba lagi.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Nominal harus berupa angka. Silakan coba lagi.\n";
         }
     }
 
     // Karakter | dipakai sebagai pemisah data di file.
-    bool teksAman(const std::string& teks)
+    bool teksAman(const string& teks)
     {
-        return teks.find('|') == std::string::npos;
+        return teks.find('|') == string::npos;
     }
 
     // Mencari ID transaksi terbesar agar ID baru tidak memakai ID lama.
     int buatIdTransaksiBerikutnya()
     {
-        std::ifstream fileRiwayat(FILE_RIWAYAT_KEUANGAN);
-        std::string baris;
+        ifstream fileRiwayat(FILE_RIWAYAT_KEUANGAN);
+        string baris;
         int idTerbesar = 0;
 
-        while (std::getline(fileRiwayat, baris))
+        while (getline(fileRiwayat, baris))
         {
-            std::stringstream dataBaris(baris);
-            std::string idText;
+            stringstream dataBaris(baris);
+            string idText;
 
-            if (std::getline(dataBaris, idText, '|'))
+            if (getline(dataBaris, idText, '|'))
             {
                 try
                 {
-                    int idSekarang = std::stoi(idText);
+                    int idSekarang = stoi(idText);
                     if (idSekarang > idTerbesar)
                     {
                         idTerbesar = idSekarang;
@@ -111,7 +113,7 @@ long long muatSaldoUtama(int idPengguna)
         return 0;
     }
 
-    std::ifstream fileSaldo(namaFileSaldo(idPengguna));
+    ifstream fileSaldo(namaFileSaldo(idPengguna));
     long long saldo = 0;
 
     if (fileSaldo.is_open())
@@ -133,7 +135,7 @@ bool simpanSaldoUtama(int idPengguna, long long saldoUtama)
         return false;
     }
 
-    std::ofstream fileSaldo(namaFileSaldo(idPengguna), std::ios::trunc);
+    ofstream fileSaldo(namaFileSaldo(idPengguna), ios::trunc);
     if (!fileSaldo.is_open())
     {
         return false;
@@ -147,8 +149,8 @@ bool simpanSaldoUtama(int idPengguna, long long saldoUtama)
 bool catatRiwayatKeuangan(int idPengguna,
                           JenisTransaksi jenis,
                           long long nominal,
-                          const std::string& tanggal,
-                          const std::string& keterangan)
+                          const string& tanggal,
+                          const string& keterangan)
 {
     if (idPengguna <= 0 || nominal <= 0 ||
         tanggal.empty() || keterangan.empty() ||
@@ -157,7 +159,7 @@ bool catatRiwayatKeuangan(int idPengguna,
         return false;
     }
 
-    std::ofstream fileRiwayat(FILE_RIWAYAT_KEUANGAN, std::ios::app);
+    ofstream fileRiwayat(FILE_RIWAYAT_KEUANGAN, ios::app);
     if (!fileRiwayat.is_open())
     {
         return false;
@@ -180,7 +182,7 @@ void menuAturUangSaku(int idPenggunaAktif, long long& saldoUtama)
 {
     if (idPenggunaAktif <= 0)
     {
-        std::cout << "ID pengguna tidak valid.\n";
+        cout << "ID pengguna tidak valid.\n";
         return;
     }
 
@@ -188,13 +190,13 @@ void menuAturUangSaku(int idPenggunaAktif, long long& saldoUtama)
 
     while (true)
     {
-        std::cout << "\n======================================\n";
-        std::cout << "             ATUR UANG SAKU\n";
-        std::cout << "======================================\n";
-        std::cout << "Saldo utama saat ini: Rp" << saldoUtama << '\n';
-        std::cout << "1. Tambahkan uang saku\n";
-        std::cout << "2. Lihat saldo utama\n";
-        std::cout << "3. Kembali ke dashboard\n";
+        cout << "\n======================================\n";
+        cout << "             ATUR UANG SAKU\n";
+        cout << "======================================\n";
+        cout << "Saldo utama saat ini: Rp" << saldoUtama << '\n';
+        cout << "1. Tambahkan uang saku\n";
+        cout << "2. Lihat saldo utama\n";
+        cout << "3. Kembali ke dashboard\n";
 
         if (!bacaPilihanMenu(pilihan))
         {
@@ -213,29 +215,29 @@ void menuAturUangSaku(int idPenggunaAktif, long long& saldoUtama)
 
                 if (tambahan <= 0)
                 {
-                    std::cout << "Nominal harus lebih dari 0.\n";
+                    cout << "Nominal harus lebih dari 0.\n";
                     break;
                 }
 
-                if (saldoUtama > std::numeric_limits<long long>::max() - tambahan)
+                if (saldoUtama > numeric_limits<long long>::max() - tambahan)
                 {
-                    std::cout << "Nominal terlalu besar.\n";
+                    cout << "Nominal terlalu besar.\n";
                     break;
                 }
 
-                std::string tanggal;
-                std::string keterangan;
+                string tanggal;
+                string keterangan;
 
-                std::cout << "Tanggal (DD-MM-YYYY): ";
-                std::getline(std::cin, tanggal);
+                cout << "Tanggal (DD-MM-YYYY): ";
+                getline(cin, tanggal);
 
-                std::cout << "Keterangan: ";
-                std::getline(std::cin, keterangan);
+                cout << "Keterangan: ";
+                getline(cin, keterangan);
 
                 if (tanggal.empty() || keterangan.empty() ||
                     !teksAman(tanggal) || !teksAman(keterangan))
                 {
-                    std::cout << "Tanggal dan keterangan wajib diisi serta tidak boleh mengandung |.\n";
+                    cout << "Tanggal dan keterangan wajib diisi serta tidak boleh mengandung |.\n";
                     break;
                 }
 
@@ -245,7 +247,7 @@ void menuAturUangSaku(int idPenggunaAktif, long long& saldoUtama)
                 if (!simpanSaldoUtama(idPenggunaAktif, saldoUtama))
                 {
                     saldoUtama = saldoSebelumnya;
-                    std::cout << "Gagal menyimpan saldo. Perubahan dibatalkan.\n";
+                    cout << "Gagal menyimpan saldo. Perubahan dibatalkan.\n";
                     break;
                 }
 
@@ -257,24 +259,24 @@ void menuAturUangSaku(int idPenggunaAktif, long long& saldoUtama)
                 {
                     saldoUtama = saldoSebelumnya;
                     simpanSaldoUtama(idPenggunaAktif, saldoUtama);
-                    std::cout << "Gagal menyimpan riwayat. Saldo dikembalikan.\n";
+                    cout << "Gagal menyimpan riwayat. Saldo dikembalikan.\n";
                     break;
                 }
 
-                std::cout << "\nUang saku berhasil ditambahkan.\n";
-                std::cout << "Saldo utama sekarang: Rp" << saldoUtama << '\n';
+                cout << "\nUang saku berhasil ditambahkan.\n";
+                cout << "Saldo utama sekarang: Rp" << saldoUtama << '\n';
                 break;
             }
 
             case 2:
-                std::cout << "Saldo utama: Rp" << saldoUtama << '\n';
+                cout << "Saldo utama: Rp" << saldoUtama << '\n';
                 break;
 
             case 3:
                 return;
 
             default:
-                std::cout << "Pilihan tidak tersedia. Masukkan angka 1 sampai 3.\n";
+                cout << "Pilihan tidak tersedia. Masukkan angka 1 sampai 3.\n";
                 break;
         }
     }
