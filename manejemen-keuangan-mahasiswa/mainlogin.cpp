@@ -4,6 +4,8 @@
 #include <string>
 #include <limits>
 #include <exception>
+#include <cstdio>
+#include <filesystem>
 #include "data.h"
 #include "atur_uang_saku.h"
 #include "alokasi_dana.h"
@@ -446,6 +448,466 @@ void hapusSemuaPengguna()
 }
 
 // ================================================================
+// MEMERIKSA APAKAH FILE ADA
+// ================================================================
+bool fileAda(const string& namaFile, bool& ada)
+{
+    error_code kesalahan;
+    ada = filesystem::exists(namaFile, kesalahan);
+    return !kesalahan;
+}
+
+// ================================================================
+// MEMBACA ID PENGGUNA DARI BARIS FILE PENGGUNA
+// Format: idPengguna|username|password
+// ================================================================
+bool ambilIdPenggunaDariBaris(const string& baris, int& idPengguna)
+{
+    stringstream dataBaris(baris);
+    string idText;
+
+    if (!getline(dataBaris, idText, '|'))
+    {
+        return false;
+    }
+
+    try
+    {
+        size_t posisiAkhir = 0;
+        int idDibaca = stoi(idText, &posisiAkhir);
+
+        if (posisiAkhir != idText.size())
+        {
+            return false;
+        }
+
+        idPengguna = idDibaca;
+        return true;
+    }
+    catch (const exception&)
+    {
+        return false;
+    }
+}
+
+// ================================================================
+// MEMBUAT FILE PENGGUNA BARU TANPA AKUN YANG AKAN DIHAPUS
+// ================================================================
+bool buatFilePenggunaTanpaAkun(int idPengguna, const string& namaFileSementara)
+{
+    ifstream fileAsli("pengguna.txt");
+    if (!fileAsli.is_open())
+    {
+        return false;
+    }
+
+    ofstream fileSementara(namaFileSementara, ios::trunc);
+    if (!fileSementara.is_open())
+    {
+        return false;
+    }
+
+    string baris;
+    int jumlahAkunCocok = 0;
+
+    while (getline(fileAsli, baris))
+    {
+        int idDibaca = 0;
+        if (ambilIdPenggunaDariBaris(baris, idDibaca) && idDibaca == idPengguna)
+        {
+            jumlahAkunCocok++;
+            continue;
+        }
+
+        fileSementara << baris << '\n';
+    }
+
+    bool pembacaanBerhasil = !fileAsli.bad();
+    fileAsli.close();
+    fileSementara.close();
+
+    // Harus ada tepat satu data akun yang cocok di file pengguna.
+    return pembacaanBerhasil && !fileSementara.fail() && jumlahAkunCocok == 1;
+}
+
+// ================================================================
+// MEMBUAT RIWAYAT BARU TANPA TRANSAKSI MILIK AKUN YANG DIHAPUS
+// Format: idTransaksi|idPengguna|jenis|nominal|tanggal|keterangan
+// ================================================================
+bool buatFileRiwayatTanpaAkun(int idPengguna, const string& namaFileSementara)
+{
+    ifstream fileAsli("riwayat_keuangan.txt");
+    if (!fileAsli.is_open())
+    {
+        return false;
+    }
+
+    ofstream fileSementara(namaFileSementara, ios::trunc);
+    if (!fileSementara.is_open())
+    {
+        return false;
+    }
+
+    string baris;
+    while (getline(fileAsli, baris))
+    {
+        stringstream dataBaris(baris);
+        string idTransaksiText;
+        string idPenggunaText;
+        bool riwayatAkunIni = false;
+
+        if (getline(dataBaris, idTransaksiText, '|') &&
+            getline(dataBaris, idPenggunaText, '|'))
+        {
+            try
+            {
+                size_t posisiAkhir = 0;
+                int idDibaca = stoi(idPenggunaText, &posisiAkhir);
+
+                if (posisiAkhir == idPenggunaText.size() && idDibaca == idPengguna)
+                {
+                    riwayatAkunIni = true;
+                }
+            }
+            catch (const exception&)
+            {
+                // Baris riwayat yang tidak valid tetap dipertahankan.
+            }
+        }
+
+        if (!riwayatAkunIni)
+        {
+            fileSementara << baris << '\n';
+        }
+    }
+
+    bool pembacaanBerhasil = !fileAsli.bad();
+    fileAsli.close();
+    fileSementara.close();
+
+    return pembacaanBerhasil && !fileSementara.fail();
+}
+
+// ================================================================
+// MEMINDAHKAN FILE ASLI KE FILE CADANGAN SEMENTARA
+// ================================================================
+bool pindahkanKeBackup(const string& namaFile,
+                       const string& namaBackup,
+                       bool& berhasilDipindah)
+{
+    berhasilDipindah = false;
+
+    bool fileAsliAda = false;
+    bool fileBackupAda = false;
+
+    if (!fileAda(namaFile, fileAsliAda) || !fileAda(namaBackup, fileBackupAda))
+    {
+        return false;
+    }
+
+    // Jangan menimpa file cadangan dari proses sebelumnya.
+    if (fileBackupAda)
+    {
+        return false;
+    }
+
+    if (!fileAsliAda)
+    {
+        return true;
+    }
+
+    if (rename(namaFile.c_str(), namaBackup.c_str()) != 0)
+    {
+        return false;
+    }
+
+    berhasilDipindah = true;
+    return true;
+}
+
+// ================================================================
+// MEMULIHKAN FILE DARI CADANGAN JIKA PROSES PENGHAPUSAN GAGAL
+// ================================================================
+bool pulihkanBackup(const string& namaFile,
+                    const string& namaBackup,
+                    bool berhasilDipindah)
+{
+    if (!berhasilDipindah)
+    {
+        return true;
+    }
+
+    // File tujuan bisa berupa file baru yang harus dibuang sebelum dipulihkan.
+    if (remove(namaFile.c_str()) != 0)
+    {
+        bool fileTujuanAda = false;
+        if (!fileAda(namaFile, fileTujuanAda) || fileTujuanAda)
+        {
+            return false;
+        }
+    }
+
+    return rename(namaBackup.c_str(), namaFile.c_str()) == 0;
+}
+
+// ================================================================
+// MENGHAPUS AKUN DAN DATA KEUANGAN MILIK PENGGUNA
+// ================================================================
+bool hapusAkun()
+{
+    if (headPengguna == nullptr)
+    {
+        cout << "Belum ada akun yang dapat dihapus.\n";
+        return false;
+    }
+
+    string usernameInput;
+    string passwordInput;
+
+    cout << "\n========== HAPUS AKUN MONETIX ==========\n";
+    cout << "Masukkan username: ";
+    if (!(cin >> usernameInput))
+    {
+        return false;
+    }
+
+    cout << "Masukkan password: ";
+    if (!(cin >> passwordInput))
+    {
+        return false;
+    }
+
+    // Cari akun pada SLL dan simpan node sebelumnya untuk proses penghapusan.
+    NodePengguna* akunDihapus = headPengguna;
+    NodePengguna* nodeSebelumnya = nullptr;
+
+    while (akunDihapus != nullptr)
+    {
+        if (akunDihapus->data.username == usernameInput &&
+            akunDihapus->data.password == passwordInput)
+        {
+            break;
+        }
+
+        nodeSebelumnya = akunDihapus;
+        akunDihapus = akunDihapus->next;
+    }
+
+    if (akunDihapus == nullptr)
+    {
+        cout << "Username atau password salah. Akun tidak dihapus.\n";
+        return false;
+    }
+
+    const int idPenggunaDihapus = akunDihapus->data.idPengguna;
+    const string namaPenggunaDihapus = akunDihapus->data.username;
+
+    char konfirmasi;
+    cout << "Yakin menghapus akun '" << namaPenggunaDihapus
+         << "' beserta data keuangannya? (Y/N): ";
+    if (!(cin >> konfirmasi))
+    {
+        return false;
+    }
+
+    if (konfirmasi != 'Y' && konfirmasi != 'y')
+    {
+        cout << "Penghapusan akun dibatalkan.\n";
+        return false;
+    }
+
+    // Siapkan nama file sementara dan cadangan berdasarkan ID pengguna.
+    const string filePenggunaSementara =
+        "pengguna.txt.hapus_tmp_" + to_string(idPenggunaDihapus);
+    const string fileRiwayatSementara =
+        "riwayat_keuangan.txt.hapus_tmp_" + to_string(idPenggunaDihapus);
+
+    const string fileAsli[5] = {
+        "pengguna.txt",
+        "riwayat_keuangan.txt",
+        "saldo_utama_" + to_string(idPenggunaDihapus) + ".txt",
+        "alokasi_dana_" + to_string(idPenggunaDihapus) + ".txt",
+        "target_tabungan_" + to_string(idPenggunaDihapus) + ".txt"
+    };
+
+    string fileBackup[5];
+    for (int i = 0; i < 5; i++)
+    {
+        fileBackup[i] = fileAsli[i] + ".hapus_backup_" + to_string(idPenggunaDihapus);
+    }
+
+    // Jangan menggunakan nama sementara jika masih ada sisa proses sebelumnya.
+    bool filePenggunaTmpAda = false;
+    bool fileRiwayatAda = false;
+    bool fileRiwayatTmpAda = false;
+
+    if (!fileAda(filePenggunaSementara, filePenggunaTmpAda) ||
+        !fileAda("riwayat_keuangan.txt", fileRiwayatAda))
+    {
+        cout << "Tidak dapat memeriksa file data. Penghapusan dibatalkan.\n";
+        return false;
+    }
+
+    if (filePenggunaTmpAda)
+    {
+        cout << "File sementara penghapusan sudah ada. Periksa file tersebut terlebih dahulu.\n";
+        return false;
+    }
+
+    if (fileRiwayatAda)
+    {
+        if (!fileAda(fileRiwayatSementara, fileRiwayatTmpAda))
+        {
+            cout << "Tidak dapat memeriksa file sementara riwayat.\n";
+            return false;
+        }
+
+        if (fileRiwayatTmpAda)
+        {
+            cout << "File sementara riwayat sudah ada. Periksa file tersebut terlebih dahulu.\n";
+            return false;
+        }
+    }
+
+    // Siapkan file pengguna baru terlebih dahulu tanpa mengubah file asli.
+    if (!buatFilePenggunaTanpaAkun(idPenggunaDihapus, filePenggunaSementara))
+    {
+        remove(filePenggunaSementara.c_str());
+        cout << "Gagal menyiapkan data akun. Penghapusan dibatalkan.\n";
+        return false;
+    }
+
+    // Riwayat merupakan file bersama; hanya transaksi ID ini yang dikeluarkan.
+    if (fileRiwayatAda &&
+        !buatFileRiwayatTanpaAkun(idPenggunaDihapus, fileRiwayatSementara))
+    {
+        remove(filePenggunaSementara.c_str());
+        remove(fileRiwayatSementara.c_str());
+        cout << "Gagal menyiapkan riwayat keuangan. Penghapusan dibatalkan.\n";
+        return false;
+    }
+
+    // Amankan semua file asli sebelum mengganti atau menghapusnya.
+    bool fileDipindah[5] = {false, false, false, false, false};
+    bool prosesBackupBerhasil = true;
+
+    for (int i = 0; i < 5 && prosesBackupBerhasil; i++)
+    {
+        prosesBackupBerhasil = pindahkanKeBackup(fileAsli[i], fileBackup[i], fileDipindah[i]);
+    }
+
+    if (!prosesBackupBerhasil)
+    {
+        bool pemulihanBerhasil = true;
+        for (int i = 4; i >= 0; i--)
+        {
+            if (!pulihkanBackup(fileAsli[i], fileBackup[i], fileDipindah[i]))
+            {
+                pemulihanBerhasil = false;
+            }
+        }
+
+        remove(filePenggunaSementara.c_str());
+        remove(fileRiwayatSementara.c_str());
+        cout << "Gagal mengamankan file data. Penghapusan dibatalkan.\n";
+        if (!pemulihanBerhasil)
+        {
+            cout << "Peringatan: sebagian file cadangan perlu dipulihkan secara manual.\n";
+        }
+        return false;
+    }
+
+    // Pasang file pengguna yang sudah tidak berisi akun tersebut.
+    bool penggunaBaruTerpasang = false;
+    if (rename(filePenggunaSementara.c_str(), "pengguna.txt") == 0)
+    {
+        penggunaBaruTerpasang = true;
+    }
+    else
+    {
+        prosesBackupBerhasil = false;
+    }
+
+    // Pasang file riwayat yang sudah difilter apabila file riwayat sebelumnya ada.
+    bool riwayatBaruTerpasang = false;
+    if (prosesBackupBerhasil && fileRiwayatAda)
+    {
+        if (rename(fileRiwayatSementara.c_str(), "riwayat_keuangan.txt") == 0)
+        {
+            riwayatBaruTerpasang = true;
+        }
+        else
+        {
+            prosesBackupBerhasil = false;
+        }
+    }
+
+    if (!prosesBackupBerhasil)
+    {
+        // Hapus file baru yang sempat terpasang, lalu pulihkan file cadangan.
+        if (riwayatBaruTerpasang)
+        {
+            remove("riwayat_keuangan.txt");
+        }
+        if (penggunaBaruTerpasang)
+        {
+            remove("pengguna.txt");
+        }
+
+        bool pemulihanBerhasil = true;
+        for (int i = 4; i >= 0; i--)
+        {
+            if (!pulihkanBackup(fileAsli[i], fileBackup[i], fileDipindah[i]))
+            {
+                pemulihanBerhasil = false;
+            }
+        }
+
+        remove(filePenggunaSementara.c_str());
+        remove(fileRiwayatSementara.c_str());
+        cout << "Gagal memperbarui file akun atau riwayat. Penghapusan dibatalkan.\n";
+        if (!pemulihanBerhasil)
+        {
+            cout << "Peringatan: sebagian file cadangan perlu dipulihkan secara manual.\n";
+        }
+        return false;
+    }
+
+    // Penghapusan akun sudah tersimpan. Hapus seluruh file cadangan.
+    bool semuaBackupTerhapus = true;
+    for (int i = 0; i < 5; i++)
+    {
+        if (fileDipindah[i] && remove(fileBackup[i].c_str()) != 0)
+        {
+            semuaBackupTerhapus = false;
+        }
+    }
+
+    // Hapus node akun dari SLL agar akun tidak dapat login lagi.
+    if (nodeSebelumnya == nullptr)
+    {
+        headPengguna = akunDihapus->next;
+    }
+    else
+    {
+        nodeSebelumnya->next = akunDihapus->next;
+    }
+
+    delete akunDihapus;
+    jumlahPengguna--;
+
+    cout << "\nAkun '" << namaPenggunaDihapus << "' berhasil dihapus.\n";
+    cout << "Data saldo, alokasi dana, target tabungan, dan riwayat akun tersebut ikut dihapus.\n";
+
+    if (!semuaBackupTerhapus)
+    {
+        cout << "Peringatan: ada file .hapus_backup yang belum terhapus. Periksa folder proyek.\n";
+    }
+
+    return true;
+}
+
+// ================================================================
 // PROGRAM UTAMA
 // ================================================================
 int main()
@@ -464,7 +926,8 @@ int main()
         cout << "Jumlah pengguna terdaftar: " << jumlahPengguna << '\n';
         cout << "1. Login\n";
         cout << "2. Daftar\n";
-        cout << "3. Exit\n";
+        cout << "3. Hapus Akun\n";
+        cout << "4. Exit\n";
         cout << "================================\n";
 
         if (!bacaInputAngka("Pilih menu: ", pilihanMenuAwal))
@@ -495,12 +958,16 @@ int main()
                 break;
 
             case 3:
+                hapusAkun();
+                break;
+
+            case 4:
                 cout << "\nTerima kasih telah menggunakan MONETIX!\n";
                 programBerjalan = false;
                 break;
 
             default:
-                cout << "\nPilihan tidak tersedia. Masukkan angka 1 sampai 3.\n";
+                cout << "\nPilihan tidak tersedia. Masukkan angka 1 sampai 4.\n";
                 break;
         }
     }
