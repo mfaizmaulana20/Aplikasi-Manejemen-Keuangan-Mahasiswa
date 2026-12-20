@@ -12,6 +12,8 @@
 
 struct Pengguna {
     int idPengguna;
+    std::string nim;
+    std::string namaMahasiswa;
     std::string username;
     std::string password;
 };

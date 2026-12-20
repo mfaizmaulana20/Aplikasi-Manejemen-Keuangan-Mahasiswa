@@ -2,17 +2,20 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
+#include <algorithm>
+#include <cctype>
 #include <limits>
 #include <exception>
 #include <cstdio>
 #include <filesystem>
+
 #include "data.h"
 #include "atur_uang_saku.h"
 #include "alokasi_dana.h"
 #include "target_tabungan.h"
 
 using namespace std;
-
 
 // ================================================================
 // DATA SLL PENGGUNA
@@ -97,6 +100,37 @@ bool usernameSudahTerdaftar(const string& username)
 }
 
 // ================================================================
+// MEMERIKSA NIM DUPLIKAT DALAM SLL
+// Akun lama tanpa NIM tidak menghalangi pendaftaran NIM baru.
+// ================================================================
+bool nimSudahTerdaftar(const string& nim)
+{
+    NodePengguna* bantuPengguna = headPengguna;
+
+    while (bantuPengguna != nullptr)
+    {
+        if (!bantuPengguna->data.nim.empty() &&
+            bantuPengguna->data.nim == nim)
+        {
+            return true;
+        }
+
+        bantuPengguna = bantuPengguna->next;
+    }
+
+    return false;
+}
+
+// NIM disimpan sebagai string agar format dan kemungkinan angka 0 di depan tetap terjaga.
+bool nimBerisiAngka(const string& nim)
+{
+    return !nim.empty() && all_of(nim.begin(), nim.end(), [](unsigned char karakter)
+    {
+        return isdigit(karakter) != 0;
+    });
+}
+
+// ================================================================
 // MEMERIKSA ID PENGGUNA DUPLIKAT DALAM SLL
 // ================================================================
 bool idPenggunaSudahTerdaftar(int idPengguna)
@@ -118,7 +152,9 @@ bool idPenggunaSudahTerdaftar(int idPengguna)
 
 // ================================================================
 // MEMBACA DATA PENGGUNA DARI FILE KE SLL
-// Format file: idPengguna|username|password
+// Format lama : idPengguna|username|password
+// Format baru : idPengguna|nim|namaMahasiswa|username|password
+// Vector digunakan untuk menampung kolom hasil pemisahan baris.
 // ================================================================
 void bacaDataPengguna()
 {
@@ -139,43 +175,66 @@ void bacaDataPengguna()
         }
 
         stringstream streamPengguna(barisDataPengguna);
-        string teksIdPengguna;
-        string username;
-        string password;
+        vector<string> kolomPengguna;
+        string nilaiKolom;
 
-        if (getline(streamPengguna, teksIdPengguna, '|') &&
-            getline(streamPengguna, username, '|') &&
-            getline(streamPengguna, password))
+        while (getline(streamPengguna, nilaiKolom, '|'))
         {
-            try
+            kolomPengguna.push_back(nilaiKolom);
+        }
+
+        try
+        {
+            Pengguna penggunaBaru{};
+            size_t posisiAkhir = 0;
+
+            if (kolomPengguna.size() == 3)
             {
-                Pengguna penggunaBaru{};
-                size_t posisiAkhir = 0;
-
-                penggunaBaru.idPengguna = stoi(teksIdPengguna, &posisiAkhir);
-
-                // Pastikan seluruh isi kolom ID berupa angka.
-                if (posisiAkhir != teksIdPengguna.size())
+                // Kompatibilitas dengan akun lama.
+                penggunaBaru.idPengguna = stoi(kolomPengguna[0], &posisiAkhir);
+                if (posisiAkhir != kolomPengguna[0].size())
                 {
                     continue;
                 }
 
-                penggunaBaru.username = username;
-                penggunaBaru.password = password;
-
-                if (penggunaBaru.idPengguna > 0 &&
-                    !penggunaBaru.username.empty() &&
-                    !penggunaBaru.password.empty() &&
-                    !usernameSudahTerdaftar(penggunaBaru.username) &&
-                    !idPenggunaSudahTerdaftar(penggunaBaru.idPengguna))
-                {
-                    tambahPenggunaSLL(penggunaBaru);
-                }
+                penggunaBaru.nim = "";
+                penggunaBaru.namaMahasiswa = "";
+                penggunaBaru.username = kolomPengguna[1];
+                penggunaBaru.password = kolomPengguna[2];
             }
-            catch (const exception&)
+            else if (kolomPengguna.size() == 5)
             {
-                cerr << "Peringatan: data pengguna tidak valid dan dilewati.\n";
+                // Format akun baru yang sudah memiliki NIM dan nama.
+                penggunaBaru.idPengguna = stoi(kolomPengguna[0], &posisiAkhir);
+                if (posisiAkhir != kolomPengguna[0].size())
+                {
+                    continue;
+                }
+
+                penggunaBaru.nim = kolomPengguna[1];
+                penggunaBaru.namaMahasiswa = kolomPengguna[2];
+                penggunaBaru.username = kolomPengguna[3];
+                penggunaBaru.password = kolomPengguna[4];
             }
+            else
+            {
+                // Lewati baris dengan jumlah kolom yang tidak sesuai.
+                continue;
+            }
+
+            if (penggunaBaru.idPengguna > 0 &&
+                !penggunaBaru.username.empty() &&
+                !penggunaBaru.password.empty() &&
+                !usernameSudahTerdaftar(penggunaBaru.username) &&
+                !idPenggunaSudahTerdaftar(penggunaBaru.idPengguna) &&
+                (penggunaBaru.nim.empty() || !nimSudahTerdaftar(penggunaBaru.nim)))
+            {
+                tambahPenggunaSLL(penggunaBaru);
+            }
+        }
+        catch (const exception&)
+        {
+            cerr << "Peringatan: data pengguna tidak valid dan dilewati.\n";
         }
     }
 
@@ -184,6 +243,7 @@ void bacaDataPengguna()
 
 // ================================================================
 // MENYIMPAN PENGGUNA KE FILE
+// Format baru: idPengguna|nim|namaMahasiswa|username|password
 // ================================================================
 bool simpanPengguna(const Pengguna& penggunaBaru)
 {
@@ -195,13 +255,15 @@ bool simpanPengguna(const Pengguna& penggunaBaru)
     }
 
     filePengguna << penggunaBaru.idPengguna << '|'
+                 << penggunaBaru.nim << '|'
+                 << penggunaBaru.namaMahasiswa << '|'
                  << penggunaBaru.username << '|'
                  << penggunaBaru.password << '\n';
 
     bool berhasilDisimpan = filePengguna.good();
     filePengguna.close();
 
-    return berhasilDisimpan;
+    return berhasilDisimpan && !filePengguna.fail();
 }
 
 // ================================================================
@@ -232,39 +294,62 @@ bool registrasiAkun()
 {
     Pengguna penggunaBaru{};
 
-    cout << "\n==============================\n";
-    cout << "       REGISTRASI MONETIX\n";
-    cout << "==============================\n";
+    cout << "\n========================================\n";
+    cout << "             REGISTRASI MONETIX\n";
+    cout << "========================================\n";
 
-    cout << "Buat Username : ";
+    cout << "NIM             : ";
+    if (!(cin >> penggunaBaru.nim))
+    {
+        return false;
+    }
+
+    if (!nimBerisiAngka(penggunaBaru.nim) ||
+        nimSudahTerdaftar(penggunaBaru.nim))
+    {
+        cout << "NIM harus berisi angka dan belum pernah terdaftar.\n";
+        return false;
+    }
+
+    cout << "Nama lengkap    : ";
+    cin >> ws;
+    if (!getline(cin, penggunaBaru.namaMahasiswa) ||
+        penggunaBaru.namaMahasiswa.find_first_not_of(" \t") == string::npos ||
+        penggunaBaru.namaMahasiswa.find('|') != string::npos)
+    {
+        cout << "Nama mahasiswa tidak valid.\n";
+        return false;
+    }
+
+    cout << "Buat Username   : ";
     if (!(cin >> penggunaBaru.username))
     {
         return false;
     }
 
-    if (usernameSudahTerdaftar(penggunaBaru.username))
+    if (penggunaBaru.username.find('|') != string::npos ||
+        usernameSudahTerdaftar(penggunaBaru.username))
     {
-        cout << "Username sudah digunakan. Silakan gunakan username lain.\n";
+        cout << "Username tidak valid atau sudah digunakan.\n";
         return false;
     }
 
-    cout << "Buat Password : ";
+    cout << "Buat Password   : ";
     if (!(cin >> penggunaBaru.password))
     {
         return false;
     }
 
-    // Karakter | digunakan sebagai pemisah kolom pada file.
-    if (penggunaBaru.username.find('|') != string::npos ||
+    if (penggunaBaru.password.empty() ||
         penggunaBaru.password.find('|') != string::npos)
     {
-        cout << "Username dan password tidak boleh mengandung karakter |.\n";
+        cout << "Password tidak valid.\n";
         return false;
     }
 
     penggunaBaru.idPengguna = buatIdPengguna();
 
-    // Simpan file lebih dahulu agar SLL tidak berisi data yang gagal disimpan.
+    // Simpan ke file lebih dahulu agar SLL tidak berisi data yang gagal disimpan.
     if (!simpanPengguna(penggunaBaru))
     {
         cout << "Gagal menyimpan data pengguna.\n";
@@ -273,8 +358,10 @@ bool registrasiAkun()
 
     tambahPenggunaSLL(penggunaBaru);
 
-    cout << "\nAkun berhasil dibuat!\n";
-    cout << "ID Pengguna: " << penggunaBaru.idPengguna << '\n';
+    cout << "\nRegistrasi berhasil!\n";
+    cout << "ID Pengguna : " << penggunaBaru.idPengguna << '\n';
+    cout << "NIM         : " << penggunaBaru.nim << '\n';
+    cout << "Nama        : " << penggunaBaru.namaMahasiswa << '\n';
     cout << "Silakan login menggunakan akun yang baru dibuat.\n";
 
     return true;
@@ -295,9 +382,9 @@ int loginAkun()
     string usernameInput;
     string passwordInput;
 
-    cout << "\n==============================\n";
-    cout << "          LOGIN MONETIX\n";
-    cout << "==============================\n";
+    cout << "\n========================================\n";
+    cout << "                LOGIN MONETIX\n";
+    cout << "========================================\n";
 
     cout << "Username : ";
     if (!(cin >> usernameInput))
@@ -319,7 +406,14 @@ int loginAkun()
             bantuPengguna->data.password == passwordInput)
         {
             cout << "\nLogin berhasil!\n";
-            cout << "Selamat datang, " << bantuPengguna->data.username << "!\n";
+            if (!bantuPengguna->data.namaMahasiswa.empty())
+            {
+                cout << "Selamat datang, " << bantuPengguna->data.namaMahasiswa << "!\n";
+            }
+            else
+            {
+                cout << "Selamat datang, " << bantuPengguna->data.username << "!\n";
+            }
             cout << "ID Pengguna: " << bantuPengguna->data.idPengguna << '\n';
 
             return bantuPengguna->data.idPengguna;
@@ -334,12 +428,13 @@ int loginAkun()
 
 // ================================================================
 // DASHBOARD MONETIX
-// Fitur 1-8 masih berupa placeholder sampai modul selesai dibuat.
 // Return 1 = Logout, Return 0 = Keluar dari program.
 // ================================================================
 int dashboard(int idPenggunaAktif)
 {
     int pilihanMenuDashboard;
+    string namaMahasiswaAktif = "Belum diisi";
+    string nimAktif = "Belum diisi";
     string usernameAktif = "Pengguna";
 
     // Mencari data pengguna aktif melalui SLL.
@@ -349,11 +444,25 @@ int dashboard(int idPenggunaAktif)
     {
         if (bantuPengguna->data.idPengguna == idPenggunaAktif)
         {
+            if (!bantuPengguna->data.namaMahasiswa.empty())
+            {
+                namaMahasiswaAktif = bantuPengguna->data.namaMahasiswa;
+            }
+            if (!bantuPengguna->data.nim.empty())
+            {
+                nimAktif = bantuPengguna->data.nim;
+            }
             usernameAktif = bantuPengguna->data.username;
             break;
         }
 
         bantuPengguna = bantuPengguna->next;
+    }
+
+    if (bantuPengguna == nullptr)
+    {
+        cout << "Data pengguna aktif tidak ditemukan.\n";
+        return 1;
     }
 
     long long saldoUtama = muatSaldoUtama(idPenggunaAktif);
@@ -363,8 +472,11 @@ int dashboard(int idPenggunaAktif)
         cout << "\n========================================\n";
         cout << "             DASHBOARD MONETIX\n";
         cout << "========================================\n";
-        cout << "Selamat datang, " << usernameAktif << '\n';
-        cout << "ID Pengguna: " << idPenggunaAktif << '\n';
+        cout << "Nama Mahasiswa : " << namaMahasiswaAktif << '\n';
+        cout << "NIM            : " << nimAktif << '\n';
+        cout << "Username       : " << usernameAktif << '\n';
+        cout << "ID Pengguna    : " << idPenggunaAktif << '\n';
+        cout << "Saldo Utama    : Rp" << saldoUtama << '\n';
         cout << "----------------------------------------\n";
         cout << "1. Atur Uang Saku\n";
         cout << "2. Alokasi Dana\n";
@@ -459,7 +571,6 @@ bool fileAda(const string& namaFile, bool& ada)
 
 // ================================================================
 // MEMBACA ID PENGGUNA DARI BARIS FILE PENGGUNA
-// Format: idPengguna|username|password
 // ================================================================
 bool ambilIdPenggunaDariBaris(const string& baris, int& idPengguna)
 {
@@ -492,6 +603,7 @@ bool ambilIdPenggunaDariBaris(const string& baris, int& idPengguna)
 
 // ================================================================
 // MEMBUAT FILE PENGGUNA BARU TANPA AKUN YANG AKAN DIHAPUS
+// Baris lama maupun baru dipertahankan sesuai format aslinya.
 // ================================================================
 bool buatFilePenggunaTanpaAkun(int idPengguna, const string& namaFileSementara)
 {
@@ -526,13 +638,12 @@ bool buatFilePenggunaTanpaAkun(int idPengguna, const string& namaFileSementara)
     fileAsli.close();
     fileSementara.close();
 
-    // Harus ada tepat satu data akun yang cocok di file pengguna.
     return pembacaanBerhasil && !fileSementara.fail() && jumlahAkunCocok == 1;
 }
 
 // ================================================================
 // MEMBUAT RIWAYAT BARU TANPA TRANSAKSI MILIK AKUN YANG DIHAPUS
-// Format: idTransaksi|idPengguna|jenis|nominal|tanggal|keterangan
+// Format riwayat: idTransaksi|idPengguna|jenis|nominal|tanggal|keterangan
 // ================================================================
 bool buatFileRiwayatTanpaAkun(int idPengguna, const string& namaFileSementara)
 {
@@ -605,10 +716,9 @@ bool pindahkanKeBackup(const string& namaFile,
         return false;
     }
 
-    // Jangan menimpa file cadangan dari proses sebelumnya.
     if (fileBackupAda)
     {
-        return false;
+        return false; // Jangan menimpa backup dari proses sebelumnya.
     }
 
     if (!fileAsliAda)
@@ -637,7 +747,7 @@ bool pulihkanBackup(const string& namaFile,
         return true;
     }
 
-    // File tujuan bisa berupa file baru yang harus dibuang sebelum dipulihkan.
+    // Hapus file tujuan baru jika ada sebelum memulihkan file lama.
     if (remove(namaFile.c_str()) != 0)
     {
         bool fileTujuanAda = false;
@@ -651,7 +761,7 @@ bool pulihkanBackup(const string& namaFile,
 }
 
 // ================================================================
-// MENGHAPUS AKUN DAN DATA KEUANGAN MILIK PENGGUNA
+// HAPUS AKUN DAN DATA KEUANGAN MILIK PENGGUNA
 // ================================================================
 bool hapusAkun()
 {
@@ -677,7 +787,6 @@ bool hapusAkun()
         return false;
     }
 
-    // Cari akun pada SLL dan simpan node sebelumnya untuk proses penghapusan.
     NodePengguna* akunDihapus = headPengguna;
     NodePengguna* nodeSebelumnya = nullptr;
 
@@ -700,7 +809,9 @@ bool hapusAkun()
     }
 
     const int idPenggunaDihapus = akunDihapus->data.idPengguna;
-    const string namaPenggunaDihapus = akunDihapus->data.username;
+    const string namaPenggunaDihapus = akunDihapus->data.namaMahasiswa.empty()
+        ? akunDihapus->data.username
+        : akunDihapus->data.namaMahasiswa;
 
     char konfirmasi;
     cout << "Yakin menghapus akun '" << namaPenggunaDihapus
@@ -716,7 +827,6 @@ bool hapusAkun()
         return false;
     }
 
-    // Siapkan nama file sementara dan cadangan berdasarkan ID pengguna.
     const string filePenggunaSementara =
         "pengguna.txt.hapus_tmp_" + to_string(idPenggunaDihapus);
     const string fileRiwayatSementara =
@@ -736,7 +846,6 @@ bool hapusAkun()
         fileBackup[i] = fileAsli[i] + ".hapus_backup_" + to_string(idPenggunaDihapus);
     }
 
-    // Jangan menggunakan nama sementara jika masih ada sisa proses sebelumnya.
     bool filePenggunaTmpAda = false;
     bool fileRiwayatAda = false;
     bool fileRiwayatTmpAda = false;
@@ -769,7 +878,6 @@ bool hapusAkun()
         }
     }
 
-    // Siapkan file pengguna baru terlebih dahulu tanpa mengubah file asli.
     if (!buatFilePenggunaTanpaAkun(idPenggunaDihapus, filePenggunaSementara))
     {
         remove(filePenggunaSementara.c_str());
@@ -777,7 +885,6 @@ bool hapusAkun()
         return false;
     }
 
-    // Riwayat merupakan file bersama; hanya transaksi ID ini yang dikeluarkan.
     if (fileRiwayatAda &&
         !buatFileRiwayatTanpaAkun(idPenggunaDihapus, fileRiwayatSementara))
     {
@@ -787,7 +894,6 @@ bool hapusAkun()
         return false;
     }
 
-    // Amankan semua file asli sebelum mengganti atau menghapusnya.
     bool fileDipindah[5] = {false, false, false, false, false};
     bool prosesBackupBerhasil = true;
 
@@ -817,7 +923,6 @@ bool hapusAkun()
         return false;
     }
 
-    // Pasang file pengguna yang sudah tidak berisi akun tersebut.
     bool penggunaBaruTerpasang = false;
     if (rename(filePenggunaSementara.c_str(), "pengguna.txt") == 0)
     {
@@ -828,7 +933,6 @@ bool hapusAkun()
         prosesBackupBerhasil = false;
     }
 
-    // Pasang file riwayat yang sudah difilter apabila file riwayat sebelumnya ada.
     bool riwayatBaruTerpasang = false;
     if (prosesBackupBerhasil && fileRiwayatAda)
     {
@@ -844,7 +948,6 @@ bool hapusAkun()
 
     if (!prosesBackupBerhasil)
     {
-        // Hapus file baru yang sempat terpasang, lalu pulihkan file cadangan.
         if (riwayatBaruTerpasang)
         {
             remove("riwayat_keuangan.txt");
@@ -873,7 +976,7 @@ bool hapusAkun()
         return false;
     }
 
-    // Penghapusan akun sudah tersimpan. Hapus seluruh file cadangan.
+    // Penghapusan sudah tersimpan; hapus file backup, termasuk data keuangan akun.
     bool semuaBackupTerhapus = true;
     for (int i = 0; i < 5; i++)
     {
@@ -897,7 +1000,7 @@ bool hapusAkun()
     jumlahPengguna--;
 
     cout << "\nAkun '" << namaPenggunaDihapus << "' berhasil dihapus.\n";
-    cout << "Data saldo, alokasi dana, target tabungan, dan riwayat akun tersebut ikut dihapus.\n";
+    cout << "Data saldo, alokasi, target tabungan, dan riwayat akun tersebut ikut dihapus.\n";
 
     if (!semuaBackupTerhapus)
     {
@@ -920,15 +1023,15 @@ int main()
     {
         int pilihanMenuAwal;
 
-        cout << "\n================================\n";
+        cout << "\n========================================\n";
         cout << "        SELAMAT DATANG DI MONETIX\n";
-        cout << "================================\n";
+        cout << "========================================\n";
         cout << "Jumlah pengguna terdaftar: " << jumlahPengguna << '\n';
         cout << "1. Login\n";
         cout << "2. Daftar\n";
         cout << "3. Hapus Akun\n";
         cout << "4. Exit\n";
-        cout << "================================\n";
+        cout << "========================================\n";
 
         if (!bacaInputAngka("Pilih menu: ", pilihanMenuAwal))
         {

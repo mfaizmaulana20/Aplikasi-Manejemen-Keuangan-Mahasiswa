@@ -1,1 +1,2 @@
-1|1|0|1000000|14-12-2026|uang bulanan
+1|2|0|2000000|20-12-2026|uang bulanan
+2|2|1|200000|12-12-2026|Setoran target tabungan: ip18 burgundy
